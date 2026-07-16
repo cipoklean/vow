@@ -1,0 +1,9 @@
+# ignore build artifacts
+node_modules/
+frontend/dist/
+frontend/dist
+
+# forge / foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/
