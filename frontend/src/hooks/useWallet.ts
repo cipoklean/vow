@@ -1,12 +1,11 @@
 import { useEffect, useState, useCallback } from 'react'
+import { ensureMonadNetwork } from '../lib/contract'
 
 declare global {
   interface Window {
     ethereum?: any
   }
 }
-
-const MONAD_CHAIN_ID_HEX = '0x279f'
 
 export function useWallet() {
   const [address, setAddress] = useState<string | undefined>(undefined)
@@ -21,26 +20,8 @@ export function useWallet() {
       const id = parseInt(cid as string, 16)
       setChainId(id)
       if (id !== 10143) {
-        try {
-          await window.ethereum.request({
-            method: 'wallet_switchEthereumChain',
-            params: [{ chainId: MONAD_CHAIN_ID_HEX }],
-          })
-        } catch {
-          // Chain not added (or switch failed) -> add it. addEthereumChain also switches to it.
-          await window.ethereum.request({
-            method: 'wallet_addEthereumChain',
-            params: [
-              {
-                chainId: MONAD_CHAIN_ID_HEX,
-                chainName: 'Monad Testnet',
-                rpcUrls: ['https://testnet-rpc.monad.xyz/'],
-                nativeCurrency: { name: 'MON', symbol: 'MON', decimals: 18 },
-                blockExplorerUrls: ['https://testnet.monadexplorer.com'],
-              },
-            ],
-          })
-        }
+        // Single source of truth for switching/adding Monad lives in lib/contract.
+        await ensureMonadNetwork()
         const cid2 = await window.ethereum.request({ method: 'eth_chainId' })
         setChainId(parseInt(cid2 as string, 16))
       }
@@ -69,7 +50,17 @@ export function useWallet() {
     }
   }, [ensureNetwork])
 
-  const disconnect = useCallback(() => {
+  const disconnect = useCallback(async () => {
+    // Actually revoke the dapp's wallet permission so the next connect re-prompts,
+    // instead of silently reconnecting to the already-authorized account.
+    try {
+      await window.ethereum?.request({
+        method: 'wallet_revokePermissions',
+        params: [{ eth_accounts: {} }],
+      })
+    } catch {
+      // Wallet may not support revokePermissions; clearing local state is still correct.
+    }
     setAddress(undefined)
     setChainId(undefined)
     setError(null)

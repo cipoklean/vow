@@ -14,5 +14,5 @@ export const monadTestnet = defineChain({
 export const RPC_URL = 'https://testnet-rpc.monad.xyz/'
 export const EXPLORER_URL = 'https://testnet.monadexplorer.com'
 
-// TODO: replace with the address printed by `forge script ... --broadcast`
-export const CONTRACT_ADDRESS = '0x0a5cd59a19EDa28078B18860eBEC23ed489A68db' as const
+// Deployed on Monad Testnet (hardened CommitmentVault: verifier!=recipient, goal cap, pull-payment)
+export const CONTRACT_ADDRESS = '0x088e7FA7271858f5Fb3E029818AC3e5A174aEEcd' as const

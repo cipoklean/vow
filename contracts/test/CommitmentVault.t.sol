@@ -218,4 +218,18 @@ contract CommitmentVaultTest is Test {
         vm.expectRevert(CommitmentVault.NothingPending.selector);
         vault.withdraw();
     }
+
+    /// @notice The recipient index is populated on create so the UI can surface
+    ///         "vows where you're the named recipient" without scanning the chain.
+    function test_RecipientIndexPopulated() public {
+        address r = address(0x4);
+        vm.prank(owner);
+        uint256 id = vault.createVault{value: 1 ether}(verifier, r, deadline, "gym");
+
+        uint256[] memory asVerifier = vault.getRecipientVaults(verifier);
+        uint256[] memory asRecipient = vault.getRecipientVaults(r);
+        assertEq(asVerifier.length, 0); // verifier is NOT the recipient here
+        assertEq(asRecipient.length, 1);
+        assertEq(asRecipient[0], id);
+    }
 }

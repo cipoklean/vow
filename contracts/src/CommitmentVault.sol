@@ -53,6 +53,9 @@ contract CommitmentVault {
     mapping(uint256 => Vault) private _vaults;
     mapping(address => uint256[]) private _ownerVaults;
     mapping(address => uint256[]) private _verifierVaults;
+    /// @notice Recipient-indexed vaults. Lets the UI show "vows you're the
+    ///         named recipient of" without scanning every vault on-chain.
+    mapping(address => uint256[]) private _recipientVaults;
 
     event VaultCreated(
         uint256 indexed id,
@@ -118,6 +121,7 @@ contract CommitmentVault {
 
         _ownerVaults[msg.sender].push(id);
         _verifierVaults[verifier].push(id);
+        _recipientVaults[recipient].push(id);
 
         emit VaultCreated(id, msg.sender, verifier, recipient, msg.value, deadline, goal);
     }
@@ -197,6 +201,12 @@ contract CommitmentVault {
 
     function getVerifiedVaults(address verifier) external view returns (uint256[] memory) {
         return _verifierVaults[verifier];
+    }
+
+    /// @notice Vaults where `recipient` was named as the payee-if-failed. Indexed
+    ///         so the UI never has to scan the whole chain to surface them.
+    function getRecipientVaults(address recipient) external view returns (uint256[] memory) {
+        return _recipientVaults[recipient];
     }
 
     // ---------- Internal ----------

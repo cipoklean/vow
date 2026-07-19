@@ -5,10 +5,12 @@ import { CreateVault } from './components/CreateVault'
 import { MyVows } from './components/MyVows'
 import { VerifyVows } from './components/VerifyVows'
 import { Wall } from './components/Wall'
+import { Explore } from './components/Explore'
 import { PendingWithdrawals } from './components/PendingWithdrawals'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { CONTRACT_ADDRESS } from './config'
 
-const TABS = ['Create', 'My Vows', 'Verifying', 'Wall'] as const
+const TABS = ['Create', 'My Vows', 'Verifying', 'Wall', 'Explore'] as const
 type Tab = (typeof TABS)[number]
 
 function short(a?: string) {
@@ -73,12 +75,15 @@ export default function App() {
       </nav>
 
       <main key={tab} className="mt-6 animate-fade-up">
-        {tab === 'Create' && (
-          <CreateVault myAddress={address as Address | undefined} onCreated={() => setTab('My Vows')} />
-        )}
-        {tab === 'My Vows' && <MyVows myAddress={address as Address | undefined} />}
-        {tab === 'Verifying' && <VerifyVows myAddress={address as Address | undefined} />}
-        {tab === 'Wall' && <Wall />}
+        <ErrorBoundary>
+          {tab === 'Create' && (
+            <CreateVault myAddress={address as Address | undefined} onCreated={() => setTab('My Vows')} />
+          )}
+          {tab === 'My Vows' && <MyVows myAddress={address as Address | undefined} />}
+          {tab === 'Verifying' && <VerifyVows myAddress={address as Address | undefined} />}
+          {tab === 'Wall' && <Wall myAddress={address as Address | undefined} />}
+        {tab === 'Explore' && <Explore />}
+        </ErrorBoundary>
       </main>
 
       <footer className="mt-10 text-center text-[11px] text-indigo-300/40">

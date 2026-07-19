@@ -45,7 +45,7 @@ async function broadcastAndConfirm(
   return hash
 }
 
-async function ensureMonadNetwork() {
+export async function ensureMonadNetwork() {
   if (typeof window === 'undefined' || !window.ethereum) return
   const hex = '0x279f'
   try {
@@ -92,6 +92,34 @@ export async function fetchVault(id: bigint): Promise<VaultView> {
   return { id, ...v }
 }
 
+/**
+ * Fetch many vaults with a bounded number of in-flight RPC calls. An unbounded
+ * Promise.all over hundreds of ids hammers the public RPC and can get rate-limited
+ * (cards then silently fail to load). This keeps at most `concurrency` calls live.
+ */
+export async function fetchVaultsBatched(
+  ids: bigint[],
+  concurrency = 8,
+): Promise<(VaultView | null)[]> {
+  const out: (VaultView | null)[] = new Array(ids.length)
+  if (ids.length === 0) return out
+  let cursor = 0
+  async function worker() {
+    while (cursor < ids.length) {
+      const i = cursor++
+      try {
+        out[i] = await fetchVault(ids[i])
+      } catch {
+        out[i] = null
+      }
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, ids.length) }, () => worker()),
+  )
+  return out
+}
+
 export async function fetchUserVaultIds(owner: Address): Promise<bigint[]> {
   return (await publicClient.readContract({
     address: CONTRACT_ADDRESS,
@@ -110,12 +138,32 @@ export async function fetchVerifierVaultIds(verifier: Address): Promise<bigint[]
   })) as bigint[]
 }
 
+/**
+ * Vaults where `recipient` was named as the payee-if-failed. Throws if the
+ * deployed contract predates the recipient index (the read reverts because the
+ * selector doesn't exist) — callers use that to fall back to a bounded scan.
+ */
+export async function fetchRecipientVaultIds(recipient: Address): Promise<bigint[]> {
+  return (await publicClient.readContract({
+    address: CONTRACT_ADDRESS,
+    abi,
+    functionName: 'getRecipientVaults',
+    args: [recipient],
+  })) as bigint[]
+}
+
 export async function fetchTotalVaults(): Promise<bigint> {
   return (await publicClient.readContract({
     address: CONTRACT_ADDRESS,
     abi,
     functionName: 'totalVaults',
   })) as bigint
+}
+
+/** Connected wallet's native MON balance. */
+export async function fetchBalance(owner: Address): Promise<bigint> {
+  if (!owner) return 0n
+  return publicClient.getBalance({ address: owner })
 }
 
 /**

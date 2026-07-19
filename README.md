@@ -44,10 +44,9 @@ forge script script/Deploy.s.sol:Deploy --rpc-url monad_testnet --broadcast
 ```
 Copy the printed contract address into `frontend/src/config.ts` → `CONTRACT_ADDRESS`.
 
-> **Note:** the contract source was hardened after the original deployment. To activate the new
-> guarantees (`verifier != recipient`, goal cap, pull-payment `withdraw()`), redeploy with the
-> command above and update `CONTRACT_ADDRESS`. The frontend is backward-compatible: on an older
-> deployment the new `withdraw()` UI simply stays hidden.
+> **Live deployment is the hardened contract.** The current `CONTRACT_ADDRESS` is the redeployed
+> build, so `verifier != recipient`, the 280-byte goal cap, and the pull-payment `withdraw()` are
+> all enforced on-chain. The frontend's "Claim funds" UI is now active against this address.
 
 ## Frontend
 ```bash
@@ -60,8 +59,8 @@ Deploy `dist/` to Vercel / Netlify. Connect MetaMask, switch to Monad Testnet
 (chainId 10143 — the app adds it for you), make a vow, then act as the verifier from a second account.
 
 ## Contract address
-`CONTRACT_ADDRESS` = **`0x0a5cd59a19EDa28078B18860eBEC23ed489A68db`**
-Monad Testnet explorer: https://testnet.monadexplorer.com/address/0x0a5cd59a19EDa28078B18860eBEC23ed489A68db
+`CONTRACT_ADDRESS` = **`0x088e7FA7271858f5Fb3E029818AC3e5A174aEEcd`**
+Monad Testnet explorer: https://testnet.monadexplorer.com/address/0x088e7FA7271858f5Fb3E029818AC3e5A174aEEcd
 
 ## Tests
 ```bash
